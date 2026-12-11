@@ -1,0 +1,187 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_LINK_MODE: copy
+  READY_EXPECTED: ${{ vars.READY_EXPECTED || '503' }}
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          enable-cache: false
+      - name: Audit both hashed lockfiles
+        run: |
+          uv python install 3.13
+          result=0
+          for lock in backend/requirements.txt backend/requirements-dev.txt; do
+            uvx --python 3.13 pip-audit --strict --require-hashes --disable-pip -r "$lock" || result=1
+          done
+          exit "$result"
+  runtime-verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          enable-cache: false
+      - name: Verify fresh runtime installation
+        run: |
+          uv venv --python 3.13 "$RUNNER_TEMP/runtime"
+          uv pip sync --python "$RUNNER_TEMP/runtime/bin/python" --require-hashes backend/requirements.txt
+          uv pip check --python "$RUNNER_TEMP/runtime/bin/python"
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          enable-cache: false
+      - name: Install development lock
+        run: |
+          uv venv --python 3.13 "$RUNNER_TEMP/test"
+          uv pip sync --python "$RUNNER_TEMP/test/bin/python" --require-hashes backend/requirements-dev.txt
+          uv pip check --python "$RUNNER_TEMP/test/bin/python"
+      - name: Run regression suite
+        run: |
+          mkdir -p reports
+          "$RUNNER_TEMP/test/bin/python" -m pytest -q --junitxml=reports/pytest.xml
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: backend-tests
+          path: reports/
+          retention-days: 7
+          if-no-files-found: warn
+  smoke:
+    needs: runtime-verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          enable-cache: false
+      - name: Install runtime only
+        run: |
+          uv venv --python 3.13 "$RUNNER_TEMP/runtime"
+          uv pip sync --python "$RUNNER_TEMP/runtime/bin/python" --require-hashes backend/requirements.txt
+          uv pip check --python "$RUNNER_TEMP/runtime/bin/python"
+      - name: Verify health and readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$READY_EXPECTED" in 200|503) ;; *) exit 1 ;; esac
+          log="$RUNNER_TEMP/uvicorn.log"
+          "$RUNNER_TEMP/runtime/bin/python" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 >"$log" 2>&1 &
+          pid=$!
+          cleanup() {
+            code=$?
+            trap - EXIT
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            if [ "$code" -ne 0 ]; then cat "$log"; fi
+            exit "$code"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          export pid
+          timeout 30s bash -c 'until curl -fsS --connect-timeout 1 --max-time 1 http://127.0.0.1:8000/health >/dev/null 2>&1; do
+            kill -0 "$pid" 2>/dev/null || exit 1
+            sleep 1
+          done'
+          health=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)
+          ready=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)
+          printf '/health=%s /ready=%s (expected %s)\n' "$health" "$ready" "$READY_EXPECTED"
+          test "$health" = 200
+          test "$ready" = "$READY_EXPECTED"
+  frontend:
+    needs: [audit, runtime-verify, tests, smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit --audit-level=low
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+  status:
+    if: always()
+    needs: [audit, runtime-verify, tests, smoke, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Generate verification report
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          names = ("audit", "runtime-verify", "tests", "smoke", "frontend")
+          results = json.loads(os.environ["RESULTS"])
+          date = datetime.now(timezone.utc).isoformat(timespec="seconds")
+          lines = ["# Sales Insight CI status", "", f"Commit: {os.environ['GITHUB_SHA']}", "", "| Check | Result | UTC date |", "|---|---|---|"]
+          for name in names:
+              lines.append(f"| {name} | {results.get(name, {}).get('result', 'unknown')} | {date} |")
+          report = "\n".join(lines) + "\n"
+          Path("STATUS.md").write_text(report, encoding="utf-8")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as handle:
+              handle.write(report)
+          if any(results.get(name, {}).get("result") != "success" for name in names):
+              raise SystemExit("Foundation not green")
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: ci-status
+          path: STATUS.md
+          retention-days: 14
+          if-no-files-found: error
