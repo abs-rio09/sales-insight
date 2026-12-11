@@ -1,4 +1,5 @@
 """Product insight contract tests; synthetic records only, no fixture edits."""
+from collections.abc import Iterator
 from dataclasses import replace
 import random
 
@@ -94,7 +95,7 @@ def test_large_exact_values_and_half_up_share() -> None:
 
 
 def test_bounded_generator_consumption() -> None:
-    def records():
+    def records() -> Iterator[ProductSale]:
         for n in range(100_002):
             assert n <= 100_000, "Read beyond limit plus sentinel"
             yield row(n, "A", 1)
