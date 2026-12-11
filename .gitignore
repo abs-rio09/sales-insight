@@ -14,8 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -250,3 +250,6 @@ data/private/
 data/uploads/
 *.zip
 .DS_Store
+
+# Keep the frontend's source library and example configuration
+!.env.local.example
