@@ -1,0 +1,2 @@
+order_id,line_id,order_date,order_time,product_name,sku,quantity,unit_price,discount_amount
+ORD-0008,L-0010,2026-10-01,,Cotton T-shirt,TS-001,2,1e3,0.00

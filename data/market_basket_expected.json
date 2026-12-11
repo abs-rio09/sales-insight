@@ -1,0 +1,252 @@
+{
+  "synthetic": true,
+  "orders": 600,
+  "lines": 1113,
+  "multi_product_orders": 392,
+  "min_count": 30,
+  "max_itemset_size": 3,
+  "min_confidence": 0.4,
+  "min_lift": 1.2,
+  "itemsets": [
+    {
+      "items": [
+        "BG-001"
+      ],
+      "count": 59
+    },
+    {
+      "items": [
+        "CP-001"
+      ],
+      "count": 53
+    },
+    {
+      "items": [
+        "HI-001"
+      ],
+      "count": 140
+    },
+    {
+      "items": [
+        "HI-001",
+        "KU-001"
+      ],
+      "count": 98
+    },
+    {
+      "items": [
+        "JE-001"
+      ],
+      "count": 146
+    },
+    {
+      "items": [
+        "JE-001",
+        "TS-001"
+      ],
+      "count": 99
+    },
+    {
+      "items": [
+        "KU-001"
+      ],
+      "count": 150
+    },
+    {
+      "items": [
+        "PN-001"
+      ],
+      "count": 154
+    },
+    {
+      "items": [
+        "PN-001",
+        "SD-001"
+      ],
+      "count": 106
+    },
+    {
+      "items": [
+        "SC-001"
+      ],
+      "count": 58
+    },
+    {
+      "items": [
+        "SD-001"
+      ],
+      "count": 151
+    },
+    {
+      "items": [
+        "SO-001"
+      ],
+      "count": 59
+    },
+    {
+      "items": [
+        "TS-001"
+      ],
+      "count": 143
+    }
+  ],
+  "rules": [
+    {
+      "antecedent": [
+        "JE-001"
+      ],
+      "consequent": [
+        "TS-001"
+      ],
+      "count": 99,
+      "support": 0.165,
+      "confidence": 0.678082191780822,
+      "lift": 2.845100105374078
+    },
+    {
+      "antecedent": [
+        "TS-001"
+      ],
+      "consequent": [
+        "JE-001"
+      ],
+      "count": 99,
+      "support": 0.165,
+      "confidence": 0.6923076923076923,
+      "lift": 2.845100105374078
+    },
+    {
+      "antecedent": [
+        "HI-001"
+      ],
+      "consequent": [
+        "KU-001"
+      ],
+      "count": 98,
+      "support": 0.16333333333333333,
+      "confidence": 0.7,
+      "lift": 2.8
+    },
+    {
+      "antecedent": [
+        "KU-001"
+      ],
+      "consequent": [
+        "HI-001"
+      ],
+      "count": 98,
+      "support": 0.16333333333333333,
+      "confidence": 0.6533333333333333,
+      "lift": 2.8
+    },
+    {
+      "antecedent": [
+        "PN-001"
+      ],
+      "consequent": [
+        "SD-001"
+      ],
+      "count": 106,
+      "support": 0.17666666666666667,
+      "confidence": 0.6883116883116883,
+      "lift": 2.7350133310398212
+    },
+    {
+      "antecedent": [
+        "SD-001"
+      ],
+      "consequent": [
+        "PN-001"
+      ],
+      "count": 106,
+      "support": 0.17666666666666667,
+      "confidence": 0.7019867549668874,
+      "lift": 2.7350133310398212
+    }
+  ],
+  "catalog": {
+    "PN-001": "Cotton Panjabi",
+    "SD-001": "Sandals",
+    "KU-001": "Linen Kurti",
+    "HI-001": "Printed Hijab",
+    "JE-001": "Denim Jeans",
+    "TS-001": "Cotton T-shirt",
+    "BG-001": "Canvas Bag",
+    "CP-001": "Cap",
+    "SO-001": "Socks",
+    "SC-001": "Scarf"
+  },
+  "abc": [
+    {
+      "sku": "PN-001",
+      "name": "Cotton Panjabi",
+      "revenue": "253300.00",
+      "cumulative_share": 0.24565520986888045,
+      "category": "A"
+    },
+    {
+      "sku": "KU-001",
+      "name": "Linen Kurti",
+      "revenue": "205850.00",
+      "cumulative_share": 0.44529249747847,
+      "category": "A"
+    },
+    {
+      "sku": "JE-001",
+      "name": "Denim Jeans",
+      "revenue": "198250.00",
+      "cumulative_share": 0.6375591589727675,
+      "category": "A"
+    },
+    {
+      "sku": "SD-001",
+      "name": "Sandals",
+      "revenue": "147550.00",
+      "cumulative_share": 0.780655985724261,
+      "category": "A"
+    },
+    {
+      "sku": "TS-001",
+      "name": "Cotton T-shirt",
+      "revenue": "90100.00",
+      "cumulative_share": 0.8680366979595003,
+      "category": "A"
+    },
+    {
+      "sku": "HI-001",
+      "name": "Printed Hijab",
+      "revenue": "60520.00",
+      "cumulative_share": 0.9267301574986423,
+      "category": "B"
+    },
+    {
+      "sku": "BG-001",
+      "name": "Canvas Bag",
+      "revenue": "28500.00",
+      "cumulative_share": 0.9543700054309877,
+      "category": "B"
+    },
+    {
+      "sku": "SC-001",
+      "name": "Scarf",
+      "revenue": "23000.00",
+      "cumulative_share": 0.9766758476220032,
+      "category": "C"
+    },
+    {
+      "sku": "CP-001",
+      "name": "Cap",
+      "revenue": "15150.00",
+      "cumulative_share": 0.9913686088913026,
+      "category": "C"
+    },
+    {
+      "sku": "SO-001",
+      "name": "Socks",
+      "revenue": "8900.00",
+      "cumulative_share": 1.0,
+      "category": "C"
+    }
+  ],
+  "net_revenue": "1031120.00"
+}

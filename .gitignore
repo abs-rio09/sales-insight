@@ -253,3 +253,9 @@ data/uploads/
 
 # Keep the frontend's source library and example configuration
 !.env.local.example
+
+# From local Sales Insight source .gitignore
+.env
+/private-data/
+/raw-data/
+/uploads/

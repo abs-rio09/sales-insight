@@ -1,0 +1,2 @@
+order_id,line_id,order_date,order_time,product_name,sku,quantity,unit_price,discount_amount
+ORD-EXAMPLE,L-EXAMPLE,2026-11-01,14:30,T-shirt,TS-001,2,550.00,50.00

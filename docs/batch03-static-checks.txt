@@ -1,0 +1,9 @@
+PASS pinned_external_actions
+PASS least_privilege
+PASS frontend_lockfile_gate
+PASS strict_typescript
+PASS direct_dependency_exact_pins
+PASS demo_json_matches_fixture
+PASS gitignore_env_and_data
+PASS health_only_route_source
+8 static foundation checks passed.
