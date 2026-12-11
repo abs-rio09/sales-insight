@@ -35,7 +35,7 @@ The lockfile headers record `uv pip compile` with `--generate-hashes` for both i
 | `GET /ready` | 503, expected while service dependencies are absent |
 | Response metadata | Security headers and request IDs verified |
 
-The `httpx` deprecation warning remains open as a compatibility follow-up. The supplied summary omits the warning text and call site, so the deprecated API is unconfirmed. Capture those details before changing the test client or dependency pins.
+Resolved 2026-12-11: the warning was Starlette 1.10's `StarletteDeprecationWarning` from `starlette.testclient` ("Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead"). The dev lock now pins `httpx2==2.18.1` instead of `httpx==0.28.1`; the runtime lock is unchanged, and pytest passes with `-W error::DeprecationWarning`.
 
 ## Remaining Batch 03 findings
 
