@@ -14,8 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -221,3 +221,41 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Sales Insight local secrets and generated artifacts
+.env.*
+!.env.example
+.envrc
+*.pem
+*.key
+*.p12
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+credentials.json
+secrets.json
+node_modules/
+.next/
+.vercel/
+out/
+*.tsbuildinfo
+coverage/
+reports/
+playwright-report/
+test-results/
+.venv*/
+.local-verification/
+data/private/
+data/uploads/
+*.zip
+.DS_Store
+
+# Keep the frontend's source library and example configuration
+!.env.local.example
+
+# From local Sales Insight source .gitignore
+.env
+/private-data/
+/raw-data/
+/uploads/

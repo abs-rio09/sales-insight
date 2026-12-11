@@ -1,0 +1,30 @@
+{
+  "review_sentiments": [
+    {
+      "review_id": "r1",
+      "sentiment": "negative"
+    }
+  ],
+  "complaints": [
+    {
+      "theme": "delivery",
+      "review_ids": [
+        "r1"
+      ],
+      "summary": "A review reports late delivery."
+    }
+  ],
+  "praise": [],
+  "summary": "Delivery timing is a concern in this sample.",
+  "suggested_actions": [
+    {
+      "action": "Review dispatch and courier handoff times.",
+      "supporting_review_ids": [
+        "r1"
+      ]
+    }
+  ],
+  "limitations": [
+    "Only one review was analyzed."
+  ]
+}
