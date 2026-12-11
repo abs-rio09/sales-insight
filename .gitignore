@@ -221,3 +221,32 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Sales Insight local secrets and generated artifacts
+.env.*
+!.env.example
+.envrc
+*.pem
+*.key
+*.p12
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+credentials.json
+secrets.json
+node_modules/
+.next/
+.vercel/
+out/
+*.tsbuildinfo
+coverage/
+reports/
+playwright-report/
+test-results/
+.venv*/
+.local-verification/
+data/private/
+data/uploads/
+*.zip
+.DS_Store
