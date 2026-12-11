@@ -148,7 +148,7 @@ jobs:
       - run: npm audit --audit-level=low
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test --if-present
+      - run: npm test
       - run: npm run build
   status:
     if: always()
