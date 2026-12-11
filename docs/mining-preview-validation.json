@@ -1,0 +1,23 @@
+[
+  {
+    "width": 360,
+    "rules": 6,
+    "abc_rows": 10,
+    "no_document_overflow": true,
+    "page_errors": []
+  },
+  {
+    "width": 768,
+    "rules": 6,
+    "abc_rows": 10,
+    "no_document_overflow": true,
+    "page_errors": []
+  },
+  {
+    "width": 1440,
+    "rules": 6,
+    "abc_rows": 10,
+    "no_document_overflow": true,
+    "page_errors": []
+  }
+]

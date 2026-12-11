@@ -1,0 +1,29 @@
+# Sales Insight — Agent instructions v1.2
+
+Read `PRD.md`, `docs/architecture.md`, `docs/decisions.md`, `docs/STATUS.md` and relevant backlog/security findings before code changes. The security design is owner-approved; overall MVP and operational defaults remain separately pending. PRD is the product contract and architecture is its security companion. Record disagreements and stop the affected task instead of inventing or weakening controls.
+
+## Workflow and permissions
+
+- Work in numbered batches: up to five substantial tasks or ten small related tasks; execute dependencies in order and stop at failed gates. Inspect existing code and git status, preserve unrelated user edits.
+- Never create/modify remote resources, push, merge, deploy, purchase services, call paid AI, use real customer data or run destructive migrations without specific owner authorization. Local commits only when requested by approved batch. Never rewrite shared history.
+- Plan briefly; implement the smallest coherent change; add meaningful tests; run relevant checks; inspect diff, migrations, dependencies and secrets; update STATUS with evidence. Never report tests or release gates as passed if not executed. Do not weaken tests to obtain green CI.
+- Use Ubuntu/zsh-compatible commands, pinned dependencies and lockfiles. Keep PRD, README, architecture, API contracts, decisions and status current. Record meaningful scope/access/cost/security/release decisions for owner approval.
+
+## Engineering rules
+
+- Next.js App Router, strict TypeScript, Tailwind, shadcn/ui, Recharts; Python FastAPI, Pandas, Pydantic, pytest; Supabase PostgreSQL/Auth; OpenAI structured outputs. Keep business rules on backend; exact Decimal/integer paisa for money, no LLM or binary float for calculations. Preserve IDs and follow PRD canonical order, decimal and alias contracts.
+- SEC-01 and SEC-02: no browser domain Data API/RPC privileges; non-exposed schemas, explicit grants/default privileges, forced RLS, tenant-aware FKs. Validate JWT and current account, derive identity server-side, use parameterized transaction-local identity with dedicated non-owner/non-BYPASSRLS API credentials. Test pooled reuse, missing identity and cross-tenant/anonymous access. Separate worker, cleanup and migration credentials; only narrowly authorized functions; safe search_path and explicit EXECUTE. No ordinary service-role access; Auth admin key isolated to cleanup process. Stop if chosen provider cannot support access design.
+- SEC-03 and SEC-04: claim jobs atomically with unique fenced leases; bind idempotency key to canonical input; check lifecycle/source validity at claim, dispatch and publish. No DB transaction over external call. No blind retries of ambiguous provider outcomes; disable SDK automatic retries, account for uncertain charges. Use durable deletion guard, verified recent reauth for account, resumable cleanup, scoped status receipt, stale-token denial and restore reconciliation. Never republish deleted data or promise immediate external erasure. Use consistent lock order and test races.
+- SEC-05: atomic import/AI quota, capacity, concurrency and worst-case budget reservation, capped token/attempt/time limits, global kill switch, idempotent settlement. Fail closed when price, budget, provider settings or limiter unavailable. No paid calls without approval. Use mocked AI by default.
+- SEC-06: bounded stream and strict CSV parse; reject malformed/duplicate aliased headers, NUL/encoding errors and excessive fields. Private normalized staging only; discard raw bytes and expire stages. Validate numeric bounds, duplicates and order consistency transactionally. Escape all user/model text; neutralize dangerous CSV text prefixes and quote correctly; test supported spreadsheet behavior. No raw HTML or raw customer data in errors/logs.
+- SEC-07: CI default read-only, pin external actions to full SHA, lock dependencies; no privileged untrusted PR code, production keys or live paid calls. Separate owner-approved release workflows. Review dependency vulnerabilities and secret scans, document mitigation; never silently suppress checks.
+- SEC-08: treat reviews as untrusted data; redact/minimize or block sensitive input; no AI tools/actions or secret context; validate schema, evidence and semantic/PII output. Verify actual model, endpoint, storage/retention and provider terms before enabling. Never assume zero retention; document best-effort redaction and limits. Hold-out bilingual evaluation required, not just schema check.
+- Keep all secrets in environment/secret store, `.env.example` placeholders only. Separate local/staging/prod; never log tokens, receipts, review/CSV contents, raw prompts or provider outputs. Use private/no-store responses, HTTPS, explicit origins and CSRF protections where applicable. Include loading/empty/error states and accessible, responsive chart alternatives.
+
+## Acceptance and batch report
+
+For each task report ID, done/blocked/pending, changed files, commands and actual results, known risks, approval and next batch. Map tests to SEC/Q IDs when relevant. Include role/grant inspection, two-tenant tests, race/negative tests and deployment evidence at respective gates. Planning resolution is not a security test. No release until applicable high-risk implementation findings are closed with evidence, restore/provider/operational checks pass and owner authorizes release.
+
+## Data Mining addendum
+
+Owner approved F13/F14 preparation and B03 local scaffold. Read `docs/data-mining.md`. Use canonical per-order sets, exact count thresholds and independent reference checks; never infer causality. No customer identifiers, cross-tenant data, unbounded CPU jobs, raw basket AI calls or stale results after deletion. Keep offline demo and real authenticated module separate. Do not advance past a failed frontend/build/CI gate; report environment limitations. No remote operations authorized.

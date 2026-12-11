@@ -1,0 +1,2 @@
+order_id,line_id,order_date,order_time,product_name,sku,quantity,unit_price,discount_amount
+ORD-FORMULA,L-FORMULA,2026-10-01,,=1+1,TS-001,2,550.00,0.00

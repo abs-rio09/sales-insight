@@ -1,0 +1,12 @@
+# Default: normalise text line endings
+* text=auto
+
+# CSV fixtures are byte-exact test inputs (CRLF per RFC 4180, plus an
+# intentionally invalid-UTF-8 file). Never convert them.
+data/**/*.csv -text -whitespace
+
+# Binary assets
+*.png binary
+
+# Markdown uses trailing double-space as a hard line break
+*.md whitespace=-blank-at-eol
