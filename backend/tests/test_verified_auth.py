@@ -38,7 +38,7 @@ class Scenario:
 @pytest.fixture(scope="module")
 def scenario(onboard_db: Database) -> Iterator[Scenario]:
     onboard_db.sql((ROOT / "supabase/migrations/202612130002_current_account.sql").read_text())
-    for number in (110, 111, 112, 113):
+    for number in (110, 111, 112, 113, 114):
         add_user(onboard_db, number)
     onboard_db.sql(f"UPDATE auth.users SET deleted_at=now() WHERE id='{uid(111)}';"
                    f"UPDATE auth.users SET banned_until=now()+interval '1 day' WHERE id='{uid(112)}';"
@@ -71,7 +71,8 @@ def test_bad_claims(scenario: Scenario, changes: dict[str, object]) -> None:
 
 
 def test_wrong_algorithm_and_forgery(scenario: Scenario) -> None:
-    claims = {"sub": uid(1), "iss": ISSUER, "aud": "authenticated", "exp": int(time()) + 60}
+    claims = {"sub": uid(1), "iss": ISSUER, "aud": "authenticated", "role": "authenticated",
+              "exp": int(time()) + 60, "nbf": int(time()) - 1}
     for key, alg in [(None, "none"), ("x" * 32, "HS256"), (ec.generate_private_key(ec.SECP256R1()), "ES256")]:
         token = jwt.encode(claims, key, algorithm=alg, headers={"kid": "synthetic"})
         assert scenario.client.get("/v1/workspace", headers={"Authorization": "Bearer " + token}).status_code == 401
@@ -106,10 +107,12 @@ def test_same_pooled_connection_clears_identity_and_rolls_back(scenario: Scenari
         with scenario.runtime.pool.connection() as conn:
             assert conn.execute("SELECT count(*) FROM app_private.sales").fetchone() == (0,)
     with pytest.raises(RuntimeError):
-        with scenario.runtime.transaction(scenario.runtime.verify(scenario.token(1))) as conn:
+        with scenario.runtime.transaction(scenario.runtime.verify(scenario.token(114))) as conn:
             pids.append(conn.info.backend_pid)
+            assert conn.execute("SELECT ops_private.onboard_workspace(%s)", ("Rolled back",)).fetchone()[0] is not None
             raise RuntimeError("synthetic rollback")
     with scenario.runtime.pool.connection() as conn:
         pids.append(conn.info.backend_pid)
         assert conn.execute("SELECT nullif(current_setting('app.user_id',true),'')").fetchone() == (None,)
     assert len(set(pids)) == 1
+    assert scenario.client.get("/v1/workspace", headers=scenario.headers(114)).status_code == 404
