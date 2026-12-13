@@ -3,3 +3,9 @@ fastapi==0.165.2
 starlette==1.10.0
 uvicorn==0.56.0
 pydantic==2.14.4
+# SI-05 auth + DB driver (requested on #20; audited before adding).
+PyJWT==2.15.1
+cryptography==51.0.1
+psycopg==3.3.10
+psycopg-binary==3.3.10
+psycopg-pool==3.3.4
