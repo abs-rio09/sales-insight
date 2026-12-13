@@ -1,5 +1,5 @@
 # Compile after the runtime lock; constrain shared packages to its resolved pins.
 -r requirements.in
 -c requirements.txt
-pytest==9.0.3
+pytest==9.2.0
 httpx2==2.18.1
