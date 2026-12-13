@@ -1,4 +1,6 @@
-"""Local health-only FastAPI service; no business or provider routes."""
+"""Local FastAPI foundation with opt-in authenticated workspace operations."""
+
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -7,6 +9,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from .config import Settings
+from .auth import AuthRuntime, runtime_from_env, router as auth_router
 from .http_boundary import (
     ErrorBoundaryMiddleware,
     RequestMetadataMiddleware,
@@ -19,12 +22,27 @@ class Health(BaseModel):
     status: str = 'ok'
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, auth: AuthRuntime | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    auth = auth if auth is not None else runtime_from_env()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        if auth is None:
+            yield
+            return
+        try:
+            auth.pool.open(wait=True, timeout=5)
+            yield
+        finally:
+            auth.pool.close()
     app = FastAPI(
         title='Sales Insight Foundation', version='0.3.1',
-        docs_url=None, redoc_url=None, openapi_url=None,
+        docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan,
     )
+
+    app.state.auth = auth
+    app.include_router(auth_router)
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):
@@ -49,7 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(ErrorBoundaryMiddleware)
     app.add_middleware(
         CORSMiddleware, allow_origins=list(settings.allowed_origins),
-        allow_credentials=False, allow_methods=['GET'], allow_headers=[],
+        allow_credentials=False, allow_methods=['GET', 'POST'] if auth else ['GET'],
+        allow_headers=['Authorization', 'Content-Type'] if auth else [],
         expose_headers=['X-Request-ID'], max_age=600,
     )
     app.add_middleware(RequestMetadataMiddleware)
