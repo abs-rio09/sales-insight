@@ -46,3 +46,11 @@ Updated: 2026-12-08. Owner explicitly approved the recommended Batch 01 security
 - Use pure ASGI metadata and error boundaries; CORS framework preflights retain protocol text but share security/correlation headers. Allow only controlled status-specific protocol headers. Structured correlation events exclude raw request/exception data.
 - Retire affected old dependency snapshots; require reviewed hash locks before CI installation. FastAPI 0.165.2 / Starlette 1.10.0 are candidate pins, not an installed or audited release. Patched-runtime tests and full scanning remain open.
 - Preserve the health-only local topology; defer auth CORS topology, streaming failure policies, provider access and all remote actions.
+
+## Sales workflow defaults (2026-12-25, for owner review)
+
+- Tokenize CSV with Python's strict reader, then use Pandas for the cross-row checks. This follows the architecture's tokenizer-before-Pandas order.
+- Keep the merged `/v1` prefix instead of the PRD's `/api/v1`.
+- Forecast history counts a day without sales as zero only inside a committed import's date range.
+- Keep sign-in in memory only, so a page reload signs the owner out. Persisting sessions in browser storage needs an owner decision.
+- Dashboard language defaults to Bangla; only that preference is stored in the browser.

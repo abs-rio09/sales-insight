@@ -11,6 +11,7 @@ from starlette.middleware.cors import CORSMiddleware
 from .config import Settings
 from .auth import AuthRuntime, runtime_from_env, router as auth_router
 from .analytics_api import router as analytics_router
+from .export_api import router as export_router
 from .import_api import router as import_router
 from .http_boundary import (
     ApiError,
@@ -48,6 +49,7 @@ def create_app(settings: Settings | None = None, auth: AuthRuntime | None = None
     app.include_router(auth_router)
     app.include_router(import_router)
     app.include_router(analytics_router)
+    app.include_router(export_router)
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError):

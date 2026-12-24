@@ -42,6 +42,12 @@ const en = {
   changeSame: "Same as the previous period",
   changeUnavailable: "No sales in the previous period to compare",
 
+  exportTitle: "Download",
+  reportCsv: "Report (CSV)",
+  reportJson: "Report (JSON)",
+  rowsCsv: "Sales rows (CSV)",
+  rowsJson: "Sales rows (JSON)",
+
   noSalesTitle: "No sales in this period",
   noSalesHint: "Choose another period, or upload a sales file.",
   goUpload: "Upload sales",
@@ -210,6 +216,12 @@ const bn: Record<MessageKey, string> = {
   changeDown: "আগের সময়ের চেয়ে {percent}% কম",
   changeSame: "আগের সময়ের সমান",
   changeUnavailable: "তুলনা করার মতো আগের সময়ে কোনো বিক্রি নেই",
+
+  exportTitle: "ডাউনলোড",
+  reportCsv: "রিপোর্ট (CSV)",
+  reportJson: "রিপোর্ট (JSON)",
+  rowsCsv: "বিক্রির সারি (CSV)",
+  rowsJson: "বিক্রির সারি (JSON)",
 
   noSalesTitle: "এই সময়ে কোনো বিক্রি নেই",
   noSalesHint: "অন্য সময়কাল বেছে নিন, অথবা বিক্রির ফাইল আপলোড করুন।",

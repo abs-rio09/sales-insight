@@ -177,6 +177,23 @@ describe("sales pages", () => {
   });
 });
 
+describe("exports", () => {
+  it("downloads the period on screen and reports failures", async () => {
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved.push(this.download); });
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:synthetic", revokeObjectURL: () => undefined }));
+    replies["GET /v1/exports/report?format=csv&range=30d"] = { body: "synthetic" };
+    replies["GET /v1/exports/sales"] = { status: 503, body: { error: { code: "SERVICE_UNAVAILABLE", details: [] } } };
+    render(<OverviewPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Report (CSV)" }));
+    await waitFor(() => expect(saved).toEqual(["report-2026-11-01-to-2026-11-30.csv"]));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sales rows (JSON)" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Sales rows (JSON)" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be reached");
+    expect(saved).toHaveLength(1);
+  });
+});
+
 describe("uploads", () => {
   function choose(file = new File(["a"], "november.csv", { type: "text/csv" })) {
     const input = screen.getByLabelText("CSV file");

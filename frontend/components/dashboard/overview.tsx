@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MoneyChart } from "@/components/dashboard/charts";
+import { ExportButtons } from "@/components/dashboard/export-buttons";
 import { FailureNote, LoadingNote, Panel } from "@/components/dashboard/feedback";
 import { ForecastPanel } from "@/components/dashboard/forecast";
 import { ProductTable } from "@/components/dashboard/products";
@@ -28,7 +29,12 @@ export function SalesPage({ title, children }: { title: string; children: (sales
               <p>{t("noSalesHint")}</p>
               <Link href="/dashboard/uploads" className="font-semibold text-primary underline">{t("goUpload")}</Link>
             </Panel>
-          ) : children(data)}
+          ) : (
+            <>
+              <ExportButtons shown={data.range} />
+              {children(data)}
+            </>
+          )}
         </div>
       ) : null}
     </div>
