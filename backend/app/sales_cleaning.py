@@ -43,6 +43,11 @@ def clean_product_text(value: str) -> str:
     return _normalize_text(value, 200)
 
 
+def clean_sku(value: str) -> str | None:
+    """Return a normalized SKU, or None when the optional value is blank."""
+    return _normalize_text(value, 100, allow_blank=True) or None
+
+
 def product_key(product_name: str, sku: str | None = None) -> str:
     """Return a canonical, casefolded key in disjoint SKU/name namespaces."""
     name = clean_product_text(product_name)
