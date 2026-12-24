@@ -1,2 +1,2 @@
-import { PendingFeature } from "@/components/pending-feature";
-export default function Page() { return <PendingFeature title="Sales analytics" batch="Batch 06"/>; }
+import { SalesDetailPage } from "@/components/dashboard/sales-detail";
+export default function Page() { return <SalesDetailPage />; }
