@@ -10,7 +10,10 @@ from starlette.middleware.cors import CORSMiddleware
 
 from .config import Settings
 from .auth import AuthRuntime, runtime_from_env, router as auth_router
+from .analytics_api import router as analytics_router
+from .import_api import router as import_router
 from .http_boundary import (
+    ApiError,
     ErrorBoundaryMiddleware,
     RequestMetadataMiddleware,
     error_response,
@@ -43,6 +46,12 @@ def create_app(settings: Settings | None = None, auth: AuthRuntime | None = None
 
     app.state.auth = auth
     app.include_router(auth_router)
+    app.include_router(import_router)
+    app.include_router(analytics_router)
+
+    @app.exception_handler(ApiError)
+    async def api_error(request: Request, exc: ApiError):
+        return error_response(request, exc.code, exc.message, exc.status, exc.headers, exc.details)
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):
@@ -67,7 +76,7 @@ def create_app(settings: Settings | None = None, auth: AuthRuntime | None = None
     app.add_middleware(ErrorBoundaryMiddleware)
     app.add_middleware(
         CORSMiddleware, allow_origins=list(settings.allowed_origins),
-        allow_credentials=False, allow_methods=['GET', 'POST'] if auth else ['GET'],
+        allow_credentials=False, allow_methods=['GET', 'POST', 'DELETE'] if auth else ['GET'],
         allow_headers=['Authorization', 'Content-Type'] if auth else [],
         expose_headers=['X-Request-ID'], max_age=600,
     )
