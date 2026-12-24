@@ -1,2 +1,2 @@
-import { PendingFeature } from "@/components/pending-feature";
-export default function Page() { return <PendingFeature title="CSV import" batch="Batch 05"/>; }
+import { UploadsPage } from "@/components/dashboard/uploads";
+export default function Page() { return <UploadsPage />; }

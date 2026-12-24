@@ -30,14 +30,19 @@ class ProductInsight:
 
 
 def rank_products(rows: Iterable[ProductSale], *, limit: int = 10) -> tuple[ProductInsight, ...]:
-    """Rank all products before limiting; cutoff-crossing item stays in prior class.
+    """Rank every product, then return the first `limit`."""
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise ProductInsightError("INVALID_PRODUCT_LIMIT")
+    return rank_all_products(rows)[:limit]
+
+
+def rank_all_products(rows: Iterable[ProductSale]) -> tuple[ProductInsight, ...]:
+    """Rank and classify all products; cutoff-crossing item stays in prior class.
 
     Shares round half-up independently and need not sum to 10,000 basis points.
     An all-zero snapshot has undefined shares/ABC, represented by None. No HTTP,
     auth, persistence or causal recommendation is implemented by this function.
     """
-    if type(limit) is not int or not 1 <= limit <= 100:
-        raise ProductInsightError("INVALID_PRODUCT_LIMIT")
     if isinstance(rows, (str, bytes)) or not isinstance(rows, Iterable):
         raise ProductInsightError("INVALID_PRODUCT_INPUT")
     sales: list[SalesLine] = []
@@ -71,4 +76,4 @@ def rank_products(rows: Iterable[ProductSale], *, limit: int = 10) -> tuple[Prod
         result.append(ProductInsight(key, names[key], values.net_paisa,
                                      values.units_sold, values.order_count, share, classification))
         cumulative += values.net_paisa
-    return tuple(result[:limit])
+    return tuple(result)

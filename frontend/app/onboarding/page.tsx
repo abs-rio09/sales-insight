@@ -1,2 +1,3 @@
-import { PendingFeature } from "@/components/pending-feature";
-export default function Page() { return <PendingFeature title="Workspace onboarding" batch="Batch 04"/>; }
+import { DashboardGate } from "@/components/dashboard/gate";
+import { WorkspaceReady } from "@/components/dashboard/workspace-ready";
+export default function Page() { return <DashboardGate><WorkspaceReady /></DashboardGate>; }

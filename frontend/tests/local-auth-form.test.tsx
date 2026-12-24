@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalAuthForm } from "@/components/local-auth-form";
+import { forgetSession } from "@/lib/session";
 
 const auth = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
@@ -8,10 +9,13 @@ const auth = vi.hoisted(() => ({
   signOut: vi.fn(),
 }));
 const makeClient = vi.hoisted(() => vi.fn());
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: makeClient }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  forgetSession();
   makeClient.mockReturnValue({ auth });
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_synthetic_fixture");
@@ -44,11 +48,12 @@ describe("local Auth form", () => {
     auth.signOut.mockResolvedValue({ error: null });
     render(<LocalAuthForm mode="login" />);
     submit("Sign in");
-    await screen.findByText(/Signed in for this page only/);
+    await screen.findByText(/Reloading the page signs you out/);
     expect(makeClient).toHaveBeenCalledWith("http://127.0.0.1:54321", "sb_publishable_synthetic_fixture", {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: "pkce" },
     });
     expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "synthetic@example.test", password: "test-password" });
+    expect(push).toHaveBeenCalledWith("/dashboard");
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await screen.findByText("Signed out of this page.");
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
@@ -69,6 +74,7 @@ describe("local Auth form", () => {
     submit("Sign in");
     await screen.findByText(/Authentication could not be completed/);
     expect(screen.queryByText("private-provider-detail")).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByLabelText("Password")).toHaveValue(""));
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
@@ -78,7 +84,7 @@ describe("local Auth form", () => {
     auth.signOut.mockRejectedValue(new Error("private-provider-detail"));
     render(<LocalAuthForm mode="login" />);
     submit("Sign in");
-    await screen.findByText(/Signed in for this page only/);
+    await screen.findByText(/Reloading the page signs you out/);
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await screen.findByText("Local session cleared; provider sign-out was not confirmed.");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
