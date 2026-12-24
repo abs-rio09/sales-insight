@@ -74,7 +74,7 @@ def create_app(settings: Settings | None = None, auth: AuthRuntime | None = None
     app.add_middleware(ErrorBoundaryMiddleware)
     app.add_middleware(
         CORSMiddleware, allow_origins=list(settings.allowed_origins),
-        allow_credentials=False, allow_methods=['GET', 'POST'] if auth else ['GET'],
+        allow_credentials=False, allow_methods=['GET', 'POST', 'DELETE'] if auth else ['GET'],
         allow_headers=['Authorization', 'Content-Type'] if auth else [],
         expose_headers=['X-Request-ID'], max_age=600,
     )

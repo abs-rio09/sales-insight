@@ -20,7 +20,8 @@ _numbers = itertools.count(1000)
 
 @pytest.fixture(scope="module")
 def api(scenario: Scenario, onboard_db: Database) -> Iterator[Scenario]:
-    onboard_db.sql((ROOT / "supabase/migrations/202612250001_sales_import_staging.sql").read_text())
+    for name in ("202612250001_sales_import_staging.sql", "202612250002_sales_import_lifecycle.sql"):
+        onboard_db.sql((ROOT / "supabase/migrations" / name).read_text())
     yield scenario
 
 
@@ -198,3 +199,114 @@ def test_browser_roles_cannot_call_import_functions(api: Scenario, onboard_db: D
 ])
 def test_filename_is_display_metadata_only(name: str | None, expected: str) -> None:
     assert import_api.safe_filename(name) == expected
+
+
+def commit(api: Scenario, number: int, body: dict[str, object]) -> Response:
+    return api.client.post(f"/v1/imports/{body['import_id']}/commit", headers=api.headers(number),
+                           json={"content_hash": body["content_hash"]})
+
+
+def counts(db: Database, number: int) -> str:
+    return db.as_owner("SELECT (SELECT count(*) FROM app_private.sales), (SELECT count(*) FROM app_private.orders), "
+                       "(SELECT count(*) FROM stage_private.staged_sales)", number)
+
+
+def test_fixture_commits_exactly_once_and_deletes_completely(api: Scenario, owner: int, onboard_db: Database) -> None:
+    data = (DATA / "sales.csv").read_bytes()
+    body = upload(api, owner, data).json()
+    first = commit(api, owner, body)
+    assert (first.status_code, first.json()["status"], first.json()["preview"]) == (200, "committed", [])
+    assert commit(api, owner, body).json() == first.json()
+    assert counts(onboard_db, owner) == "500|400|0"
+    assert onboard_db.as_owner("SELECT sum(quantity*unit_price-discount_amount) FROM app_private.sales", owner) == "526180.00"
+    assert code(upload(api, owner, data)) == (409, "ALREADY_IMPORTED")
+    assert code(upload(api, owner, (DATA / "invalid/overlap_existing.csv").read_bytes())) == (409, "CONFLICT")
+    listed = api.client.get("/v1/imports", headers=api.headers(owner)).json()
+    assert [item["import_id"] for item in listed["items"]] == [body["import_id"]] and not listed["has_more"]
+    path = "/v1/imports/" + body["import_id"]
+    assert api.client.delete(path, headers=api.headers(1)).status_code == 404
+    for _ in range(2):  # idempotent
+        assert api.client.delete(path, headers=api.headers(owner)).status_code == 204
+    assert counts(onboard_db, owner) == "0|0|0"
+    assert onboard_db.as_owner("SELECT filename, net_bdt IS NULL FROM app_private.imports", owner) == "deleted|t"
+    assert commit(api, owner, body).status_code == 404
+    assert api.client.get(path, headers=api.headers(owner)).status_code == 404
+    assert commit(api, owner, upload(api, owner, data).json()).status_code == 200  # may be imported again
+
+
+def test_commit_checks_owner_hash_and_expiry(api: Scenario, owner: int, onboard_db: Database) -> None:
+    body = upload(api, owner, csv(line())).json()
+    assert commit(api, 1, body).status_code == 404
+    assert code(commit(api, owner, {**body, "content_hash": "0" * 64})) == (409, "HASH_MISMATCH")
+    assert commit(api, owner, {**body, "content_hash": "x"}).status_code == 422
+    onboard_db.sql("UPDATE app_private.imports SET created_at=now()-interval '2 days', "
+                   f"expires_at=now()-interval '1 day' WHERE id='{body['import_id']}'")
+    assert code(commit(api, owner, body)) == (410, "EXPIRED")
+    assert counts(onboard_db, owner).startswith("0|0|")
+
+
+def test_two_stages_with_the_same_line_cannot_both_commit(api: Scenario, owner: int, onboard_db: Database) -> None:
+    bodies = [upload(api, owner, csv(line(price=price))).json() for price in ("5.00", "6.00")]
+
+    def confirm(body: dict[str, object]) -> str:
+        return onboard_db.sql(f"BEGIN; SET LOCAL app.user_id='{uid(owner)}'; SELECT ops_private.commit_sales_import("
+                              f"'{body['import_id']}','{body['content_hash']}')->>'status'; COMMIT;", user="si_api")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(confirm, bodies)) == ["CONFLICT", "OK"]
+    assert counts(onboard_db, owner) == "1|1|1"
+
+
+def test_concurrent_commit_and_delete_leave_no_orphans(api: Scenario, owner: int, onboard_db: Database) -> None:
+    body = upload(api, owner, csv(*[line(f"O{n}", f"L{n}") for n in range(50)])).json()
+    calls = [f"commit_sales_import('{body['import_id']}','{body['content_hash']}')",
+             f"delete_sales_import('{body['import_id']}')"] * 3
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(lambda call: onboard_db.sql(
+            f"BEGIN; SET LOCAL app.user_id='{uid(owner)}'; SELECT ops_private.{call}->>'status'; COMMIT;",
+            user="si_api"), calls))
+    assert set(results) <= {"OK", "NOT_FOUND"}
+    assert counts(onboard_db, owner) == "0|0|0"
+
+
+def test_order_time_is_filled_then_recomputed_on_delete(api: Scenario, owner: int, onboard_db: Database) -> None:
+    order_time = "SELECT coalesce(order_time::text,'none') FROM app_private.orders"
+    untimed = upload(api, owner, csv(line(item="L1"))).json()
+    assert commit(api, owner, untimed).status_code == 200
+    timed = upload(api, owner, csv(line(item="L2", clock="14:30"))).json()
+    assert commit(api, owner, timed).status_code == 200
+    assert onboard_db.as_owner(order_time, owner) == "14:30:00"
+    assert code(upload(api, owner, csv(line(item="L3", clock="15:00")))) == (409, "CONFLICT")
+    assert api.client.delete("/v1/imports/" + timed["import_id"], headers=api.headers(owner)).status_code == 204
+    assert onboard_db.as_owner(order_time, owner) == "none"
+    assert counts(onboard_db, owner) == "1|1|0"
+
+
+def test_history_is_paginated(api: Scenario, owner: int) -> None:
+    for number in range(3):
+        assert commit(api, owner, upload(api, owner, csv(line(f"O{number}", f"L{number}"))).json()).status_code == 200
+    pages = [api.client.get(f"/v1/imports?limit=2&offset={offset}", headers=api.headers(owner)).json() for offset in (0, 2)]
+    assert [(len(page["items"]), page["has_more"]) for page in pages] == [(2, True), (1, False)]
+    assert api.client.get("/v1/imports?limit=101", headers=api.headers(owner)).status_code == 422
+
+
+def test_sweeper_removes_only_expired_unconfirmed_stages(api: Scenario, owner: int, onboard_db: Database) -> None:
+    kept = upload(api, owner, csv(line(price="1.00"))).json()
+    done = upload(api, owner, csv(line("O2", "L2"))).json()
+    assert commit(api, owner, done).status_code == 200
+    expired = upload(api, owner, csv(line(price="3.00"))).json()
+    onboard_db.sql("UPDATE app_private.imports SET created_at=now()-interval '2 days', expires_at=now()-interval '1 day' "
+                   f"WHERE id IN ('{expired['import_id']}','{done['import_id']}')")
+    sweep = "SELECT ops_private.sweep_expired_stages()"
+    assert int(onboard_db.sql(sweep, user="si_cleanup")) >= 1
+    assert onboard_db.sql(sweep, user="si_cleanup") == "0"
+    assert onboard_db.sql("SELECT string_agg(status, ',' ORDER BY status) FROM app_private.imports WHERE id IN "
+                          f"('{kept['import_id']}','{done['import_id']}','{expired['import_id']}')") == "committed,failed,validated"
+    assert counts(onboard_db, owner) == "1|1|1"
+    assert "permission denied" in onboard_db.sql(sweep, user="si_api", succeeds=False)
+    assert "permission denied" in onboard_db.sql("SELECT * FROM app_private.imports", user="si_cleanup", succeeds=False)
+
+
+def test_maximum_file_commits_within_the_statement_timeout(api: Scenario, owner: int, onboard_db: Database) -> None:
+    body = upload(api, owner, csv(*[line(f"O{n // 2}", f"L{n}") for n in range(10_000)])).json()
+    assert commit(api, owner, body).status_code == 200
+    assert counts(onboard_db, owner) == "10000|5000|0"

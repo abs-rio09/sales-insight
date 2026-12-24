@@ -1,4 +1,4 @@
-"""Authenticated sales CSV validation and private staging (SI-06)."""
+"""Authenticated sales CSV validation, confirmation, history and deletion (SI-06/07)."""
 import asyncio
 from collections.abc import AsyncGenerator
 from dataclasses import asdict
@@ -7,9 +7,10 @@ import threading
 import unicodedata
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from psycopg import Connection
 from psycopg.rows import dict_row
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
@@ -33,6 +34,9 @@ OUTCOMES = {
     "CAPACITY_EXCEEDED": (409, "Workspace sales capacity reached."),
     "ALREADY_IMPORTED": (409, "This content has already been imported."),
     "CONFLICT": (409, "Some rows conflict with sales already imported."),
+    "HASH_MISMATCH": (409, "The confirmed content does not match the validated file."),
+    "EXPIRED": (410, "The preview expired. Upload the file again."),
+    "NOT_FOUND": (404, "Resource not found."),
 }
 
 
@@ -112,15 +116,18 @@ def _parse(data: bytes) -> ParsedImport:
         ) from None
 
 
+_METADATA = (
+    "SELECT id::text AS import_id, filename, CASE WHEN status='validated' AND expires_at<=now() "
+    "THEN 'expired' ELSE status END AS status, row_count, first_date::text, last_date::text, "
+    "net_bdt::text AS net_revenue_bdt, content_hash, created_at, committed_at, expires_at "
+    "FROM app_private.imports WHERE kind='sales' AND status IN ('validated','committed') "
+)
+
+
 def read_import(conn: Connection, import_id: UUID) -> dict[str, object] | None:
     """Metadata plus a bounded preview while the stage is live. RLS scopes both reads."""
     with conn.cursor(row_factory=dict_row) as cursor:
-        found = cursor.execute(
-            "SELECT id::text AS import_id, filename, CASE WHEN status='validated' AND expires_at<=now() "
-            "THEN 'expired' ELSE status END AS status, row_count, first_date::text, last_date::text, "
-            "net_bdt::text AS net_revenue_bdt, content_hash, created_at, committed_at, expires_at "
-            "FROM app_private.imports WHERE id=%s AND kind='sales' AND status IN ('validated','committed')",
-            (import_id,)).fetchone()
+        found = cursor.execute(_METADATA + "AND id=%s", (import_id,)).fetchone()
         if found is None:
             return None
         found["preview"] = cursor.execute(
@@ -165,6 +172,17 @@ async def validate_sales(request: Request, identity: Identity = Depends(verified
         _slots.release()
 
 
+@router.get("")
+def list_imports(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0, le=10_000),
+                 identity: Identity = Depends(verified_identity)) -> dict[str, object]:
+    """Newest first. Discarded and deleted imports are not listed."""
+    runtime, actor = identity
+    with runtime.transaction(actor) as conn, conn.cursor(row_factory=dict_row) as cursor:
+        items = cursor.execute(_METADATA + "ORDER BY created_at DESC, id LIMIT %s OFFSET %s",
+                               (limit + 1, offset)).fetchall()
+    return {"items": items[:limit], "has_more": len(items) > limit}
+
+
 @router.get("/{import_id}")
 def get_import(import_id: UUID, identity: Identity = Depends(verified_identity)) -> dict[str, object]:
     runtime, actor = identity
@@ -173,3 +191,31 @@ def get_import(import_id: UUID, identity: Identity = Depends(verified_identity))
     if found is None:
         raise HTTPException(404)
     return found
+
+
+class ImportConfirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+@router.post("/{import_id}/commit")
+def commit_import(import_id: UUID, body: ImportConfirmation,
+                  identity: Identity = Depends(verified_identity)) -> dict[str, object]:
+    """Repeating a successful confirmation returns the same committed import."""
+    runtime, actor = identity
+    with runtime.transaction(actor) as conn:
+        result = conn.execute("SELECT ops_private.commit_sales_import(%s,%s)",
+                              (import_id, body.content_hash)).fetchone()[0]
+        found = read_import(conn, import_id) if result["status"] == "OK" else None
+    require_ok(result)
+    if found is None:
+        raise HTTPException(503)
+    return found
+
+
+@router.delete("/{import_id}", status_code=204)
+def delete_import(import_id: UUID, identity: Identity = Depends(verified_identity)) -> None:
+    runtime, actor = identity
+    with runtime.transaction(actor) as conn:
+        result = conn.execute("SELECT ops_private.delete_sales_import(%s)", (import_id,)).fetchone()[0]
+    require_ok(result)
