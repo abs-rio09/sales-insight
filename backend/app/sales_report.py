@@ -53,14 +53,14 @@ class SalesReport(BaseModel):
     daily: tuple[DailyRevenue, ...]
 
 
-def _bdt(paisa: int) -> str:
+def format_bdt(paisa: int) -> str:
     return f"{paisa // 100}.{paisa % 100:02d}"
 
 
-def _values(kpis: SalesKpis) -> KpiValues:
-    return KpiValues(gross_sales_bdt=_bdt(kpis.gross_paisa), discount_bdt=_bdt(kpis.discount_paisa),
-                     net_revenue_bdt=_bdt(kpis.net_paisa), orders=kpis.order_count,
-                     units_sold=kpis.units_sold, average_order_value_bdt=_bdt(kpis.aov_paisa))
+def kpi_values(kpis: SalesKpis) -> KpiValues:
+    return KpiValues(gross_sales_bdt=format_bdt(kpis.gross_paisa), discount_bdt=format_bdt(kpis.discount_paisa),
+                     net_revenue_bdt=format_bdt(kpis.net_paisa), orders=kpis.order_count,
+                     units_sold=kpis.units_sold, average_order_value_bdt=format_bdt(kpis.aov_paisa))
 
 
 def _change(current: int, previous: int) -> str | None:
@@ -115,6 +115,6 @@ def summarize_sales(rows: Iterable[DatedSale], *, start_date: date, end_date: da
     current, previous = aggregate_sales(current_lines), aggregate_sales(previous_lines)
     return SalesReport(start_date=start_date, end_date=end_date,
                        previous_start_date=previous_start, previous_end_date=previous_end,
-                       kpis=_values(current), previous_kpis=_values(previous),
+                       kpis=kpi_values(current), previous_kpis=kpi_values(previous),
                        net_revenue_change_percent=_change(current.net_paisa, previous.net_paisa),
-                       daily=tuple(DailyRevenue(day=day, net_revenue_bdt=_bdt(value)) for day, value in daily.items()))
+                       daily=tuple(DailyRevenue(day=day, net_revenue_bdt=format_bdt(value)) for day, value in daily.items()))
