@@ -35,6 +35,7 @@ RESET ROLE;
 
 GRANT SELECT (id, owner_id, status) ON app_private.businesses TO si_import;
 GRANT SELECT, INSERT, UPDATE ON app_private.imports, ops_private.import_admissions TO si_import;
+GRANT DELETE ON app_private.imports TO si_import;
 GRANT SELECT ON app_private.orders, app_private.sales TO si_import;
 GRANT SELECT, INSERT, DELETE ON stage_private.staged_sales TO si_import;
 
@@ -91,7 +92,7 @@ BEGIN
     DELETE FROM stage_private.staged_sales s USING app_private.imports i
         WHERE i.business_id = p_business AND i.status = 'validated' AND i.expires_at <= now()
           AND s.business_id = i.business_id AND s.import_id = i.id;
-    UPDATE app_private.imports SET status = 'failed', stage_bytes = 0
+    UPDATE app_private.imports SET status = 'failed', stage_bytes = 0, filename = 'expired'
         WHERE business_id = p_business AND status = 'validated' AND expires_at <= now();
 END;
 $$;
@@ -200,7 +201,7 @@ BEGIN
     conflicts := ops_private.stage_conflicts(business, new_import);
     IF conflicts <> '[]'::jsonb THEN
         DELETE FROM stage_private.staged_sales WHERE business_id = business AND import_id = new_import;
-        UPDATE app_private.imports SET status = 'failed', stage_bytes = 0 WHERE id = new_import;
+        DELETE FROM app_private.imports WHERE id = new_import;
         RETURN jsonb_build_object('status', 'CONFLICT', 'conflicts', conflicts);
     END IF;
     UPDATE app_private.imports i SET first_date = t.first_date, last_date = t.last_date, net_bdt = t.net
