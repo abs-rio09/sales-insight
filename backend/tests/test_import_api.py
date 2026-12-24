@@ -159,6 +159,7 @@ def test_conflicts_with_committed_sales(api: Scenario, onboard_db: Database) -> 
         {"row": 2, "field": "line_id", "code": "LINE_ALREADY_IMPORTED"},
         {"row": 2, "field": "order_id", "code": "ORDER_CONFLICT"},
         {"row": 3, "field": "order_id", "code": "ORDER_CONFLICT"}]
+    assert onboard_db.as_owner("SELECT count(*) FROM app_private.imports") == "1"  # nothing left behind
     assert upload(api, 1, csv(line("001", "003", "2026-01-01"))).status_code == 201
 
 
