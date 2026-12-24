@@ -6,7 +6,7 @@ CREATE ROLE si_cleanup LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYP
 CREATE ROLE si_sweep NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
 GRANT USAGE ON SCHEMA app_private, stage_private, ops_private TO si_sweep;
 GRANT USAGE ON SCHEMA ops_private TO si_cleanup;
-GRANT SELECT (id, business_id, status, expires_at), UPDATE (status, stage_bytes)
+GRANT SELECT (id, business_id, status, expires_at), UPDATE (status, stage_bytes, filename)
     ON app_private.imports TO si_sweep;
 GRANT SELECT (business_id, import_id), DELETE ON stage_private.staged_sales TO si_sweep;
 CREATE POLICY sweep_expired ON app_private.imports FOR ALL TO si_sweep
@@ -120,7 +120,7 @@ BEGIN
         ORDER BY i.expires_at LIMIT 100 FOR UPDATE SKIP LOCKED) e;
     IF expired IS NULL THEN RETURN 0; END IF;
     DELETE FROM stage_private.staged_sales WHERE import_id = ANY (expired);
-    UPDATE app_private.imports SET status = 'failed', stage_bytes = 0 WHERE id = ANY (expired);
+    UPDATE app_private.imports SET status = 'failed', stage_bytes = 0, filename = 'expired' WHERE id = ANY (expired);
     RETURN cardinality(expired);
 END;
 $$;
