@@ -25,7 +25,7 @@ export function LocalAuthForm({ mode }: { mode: "login" | "signup" }) {
     try {
       if (signup) {
         await signUp(email, password);
-        setMessage("Signup request submitted. Check the local email inbox for confirmation, then return to sign in.");
+        setMessage("Signup request submitted. Return to sign in. If sign-in is refused, check the email inbox for confirmation first.");
       } else {
         await signIn(email, password);
         setMessage("Signed in. Reloading the page signs you out.");

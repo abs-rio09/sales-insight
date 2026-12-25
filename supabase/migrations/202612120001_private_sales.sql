@@ -3,13 +3,13 @@
 -- Runtime gets scoped reads only. Mutations await reviewed SI-05/06 functions.
 BEGIN;
 CREATE ROLE si_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+-- Supabase's migration role is not a superuser, so it must join the owner roles it creates.
+GRANT si_owner TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
 CREATE ROLE si_api LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
 CREATE SCHEMA app_private AUTHORIZATION si_owner;
 CREATE SCHEMA stage_private AUTHORIZATION si_owner;
 CREATE SCHEMA ops_private AUTHORIZATION si_owner;
 REVOKE ALL ON SCHEMA app_private, stage_private, ops_private FROM PUBLIC, anon, authenticated;
-GRANT USAGE ON SCHEMA auth TO si_owner;
-GRANT REFERENCES (id) ON auth.users TO si_owner;
 ALTER DEFAULT PRIVILEGES FOR ROLE si_owner REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE si_owner REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE si_owner REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated;
@@ -32,7 +32,7 @@ CREATE TABLE app_private.account_lifecycle (
 );
 CREATE TABLE app_private.businesses (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    owner_id uuid NOT NULL UNIQUE REFERENCES auth.users(id),
+    owner_id uuid NOT NULL UNIQUE,
     name text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 200),
     timezone text NOT NULL DEFAULT 'Asia/Dhaka' CHECK (timezone = 'Asia/Dhaka'),
     status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','deleting')),
@@ -126,4 +126,6 @@ $policies$;
 CREATE POLICY unexpired_stage ON stage_private.staged_sales AS RESTRICTIVE FOR SELECT TO si_api
     USING (expires_at > current_timestamp);
 RESET ROLE;
+-- Added by the migration role, because it cannot pass its auth schema access on to si_owner.
+ALTER TABLE app_private.businesses ADD FOREIGN KEY (owner_id) REFERENCES auth.users(id);
 COMMIT;

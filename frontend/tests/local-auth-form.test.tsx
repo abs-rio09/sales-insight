@@ -63,7 +63,7 @@ describe("local Auth form", () => {
     auth.signUp.mockResolvedValue({ data: { session: null }, error: null });
     render(<LocalAuthForm mode="signup" />);
     submit("Sign up");
-    await screen.findByText(/Check the local email inbox for confirmation/);
+    await screen.findByText(/check the email inbox for confirmation/);
     expect(auth.signUp).toHaveBeenCalledWith({ email: "synthetic@example.test", password: "test-password" });
     expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
   });

@@ -21,7 +21,7 @@ _numbers = itertools.count(1000)
 @pytest.fixture(scope="module")
 def api(scenario: Scenario, onboard_db: Database) -> Iterator[Scenario]:
     for name in ("202612250001_sales_import_staging.sql", "202612250002_sales_import_lifecycle.sql"):
-        onboard_db.sql((ROOT / "supabase/migrations" / name).read_text())
+        onboard_db.sql((ROOT / "supabase/migrations" / name).read_text(), user="migrator")
     yield scenario
 
 

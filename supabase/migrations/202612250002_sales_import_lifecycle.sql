@@ -4,6 +4,7 @@ BEGIN;
 -- A separate login for the scheduled sweeper; it can only call one function.
 CREATE ROLE si_cleanup LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
 CREATE ROLE si_sweep NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+GRANT si_sweep TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
 GRANT USAGE ON SCHEMA app_private, stage_private, ops_private TO si_sweep;
 GRANT USAGE ON SCHEMA ops_private TO si_cleanup;
 GRANT SELECT (id, business_id, status, expires_at), UPDATE (status, stage_bytes, filename)

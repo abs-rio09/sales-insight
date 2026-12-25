@@ -54,3 +54,12 @@ Updated: 2026-12-08. Owner explicitly approved the recommended Batch 01 security
 - Forecast history counts a day without sales as zero only inside a committed import's date range.
 - Keep sign-in in memory only, so a page reload signs the owner out. Persisting sessions in browser storage needs an owner decision.
 - Dashboard language defaults to Bangla; only that preference is stored in the browser.
+
+## Migrations under Supabase's non-superuser role (2026-12-25)
+
+The first run on local Supabase showed that the merged SI-04 migration could not apply there, so SI-04
+and SI-05 were edited in place. A later migration cannot repair one that fails. The migration role joins
+the owner roles it creates, adds the `auth.users` foreign key itself, and owns the single
+`provider_account_ok(uuid)` lookup, because Supabase gives `auth.users` RLS without policies. Runtime
+roles gain nothing: `si_owner` and `si_onboard` lost their direct grants on `auth`. Tests now apply
+migrations as a non-superuser. A database that already has the old versions must be recreated.

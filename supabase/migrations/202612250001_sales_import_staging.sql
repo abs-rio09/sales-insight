@@ -3,6 +3,7 @@
 -- Expected outcomes return {"status": ...}; only broken identity/state raises.
 BEGIN;
 CREATE ROLE si_import NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+GRANT si_import TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
 GRANT USAGE ON SCHEMA app_private, stage_private, ops_private TO si_import;
 
 SET LOCAL ROLE si_owner;

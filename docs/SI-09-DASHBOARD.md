@@ -15,16 +15,16 @@ numbers, and every chart has a table with the exact values.
 keeps it, reloading the page signs the owner out. Only the language choice is stored in the browser.
 Keeping people signed in across reloads needs an owner decision about browser storage.
 
-**Run locally.** Apply every file in `supabase/migrations` to a local Supabase project, give the
-`si_api` role a local password, then set:
-
-- backend: `SI_AUTH_ISSUER=http://127.0.0.1:54321/auth/v1` and `SI_DATABASE_DSN`
-- frontend: the values in `frontend/.env.local.example`
+**Run locally.** `bash scripts/local_app.sh` starts local Supabase in Docker, applies the migrations,
+and runs the backend and frontend on 127.0.0.1. Ctrl+C stops the app and
+`bash scripts/local_app.sh stop` stops Supabase; imported data stays for the next start. It needs
+Docker, Node.js 22.16+ and Python 3.13 or 3.12. Upload `data/sales.csv` to try it. The Supabase CLI
+prints a notice about 0.0.0.0, but the script's Docker network publishes the ports on 127.0.0.1 only.
 
 Only localhost addresses are accepted, so this is not yet deployable. The privacy and terms pages
 are still owner-review drafts.
 
 **Checked.** Unit tests for access, language, empty, error, retry and stale responses, dates and the
-upload flow. A Chromium run against the real API and PostgreSQL, with a stand-in Auth server that
-signs real ES256 tokens, covered sign-in to deletion at 360, 768 and 1440 px without horizontal
-page overflow. It has not been run against a real Supabase Auth instance.
+upload flow. A Chromium run against local Supabase Auth and PostgreSQL 17 (CLI 3.8.0) covered real
+sign-up and sign-in through deletion at 360, 768 and 1440 px without horizontal page overflow. A
+hosted Supabase project has not been tried.
