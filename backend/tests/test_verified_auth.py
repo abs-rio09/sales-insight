@@ -37,7 +37,7 @@ class Scenario:
 
 @pytest.fixture(scope="module")
 def scenario(onboard_db: Database) -> Iterator[Scenario]:
-    onboard_db.sql((ROOT / "supabase/migrations/202612130002_current_account.sql").read_text())
+    onboard_db.sql((ROOT / "supabase/migrations/202612130002_current_account.sql").read_text(), user="migrator")
     for number in (110, 111, 112, 113, 114):
         add_user(onboard_db, number)
     onboard_db.sql(f"UPDATE auth.users SET deleted_at=now() WHERE id='{uid(111)}';"

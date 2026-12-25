@@ -1,3 +1,18 @@
+# Project status — sales workflow (SI-06 to SI-12)
+Updated 2026-12-25 | Works locally end to end. Not deployed and not approved for real customer data.
+
+| Work | Current status |
+|---|---|
+| SI-06 upload, SI-07 lifecycle | Implemented and tested on disposable PostgreSQL. See [SI-06](SI-06-SALES-IMPORT.md), [SI-07](SI-07-IMPORT-LIFECYCLE.md) |
+| SI-08 analytics, SI-10 products, SI-11 estimate | API and dashboard implemented; results match the golden fixture. See [SI-08](SI-08-ANALYTICS.md) |
+| SI-09 dashboard | Bangla/English screens implemented; checked in Chromium with local Supabase Auth. See [SI-09](SI-09-DASHBOARD.md) |
+| SI-12 export | CSV and JSON implemented. See [SI-12](SI-12-EXPORT.md) |
+| Open before real use | Hosted Supabase check, scheduled expiry sweep, non-localhost configuration, `/ready` checks, account and workspace deletion (SI-18), backups, approved privacy and terms |
+
+The older entries below are history and no longer describe the current state.
+
+---
+
 # Project status — Batch 03 local verification
 Updated 2026-12-09 | PRD v1.2 | Frontend and backend foundation checks passed locally, including browser integration. CI and repository verification remain open.
 

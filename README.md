@@ -50,7 +50,7 @@ npm run build
 npm run start
 ```
 
-Visit http://127.0.0.1:3000 and click **Check backend** to verify that the local backend is reachable. Business features remain pending. Visit `/demo/mining` for synthetic results. Use `npm run dev` for development with hot reload. The frontend CI job requires the reviewed npm lockfile.
+Visit http://127.0.0.1:3000 and click **Check backend** to verify that the local backend is reachable. To use the sales dashboard, follow the local setup in [docs/SI-09-DASHBOARD.md](docs/SI-09-DASHBOARD.md). Visit `/demo/mining` for synthetic results. Use `npm run dev` for development with hot reload. The frontend CI job requires the reviewed npm lockfile.
 
 ## Offline designs and fixtures
 

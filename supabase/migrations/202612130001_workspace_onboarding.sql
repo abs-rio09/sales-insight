@@ -2,10 +2,9 @@
 -- Apply as migration administrator. Do not expose ops_private via PostgREST.
 BEGIN;
 CREATE ROLE si_onboard NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
-GRANT USAGE ON SCHEMA auth, app_private, ops_private TO si_onboard;
+GRANT si_onboard TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
+GRANT USAGE ON SCHEMA app_private, ops_private TO si_onboard;
 GRANT USAGE ON SCHEMA ops_private TO si_api;
-GRANT SELECT (id, email_confirmed_at, banned_until, deleted_at, is_anonymous)
-    ON auth.users TO si_onboard;
 GRANT SELECT (user_id, state), INSERT (user_id), UPDATE (version)
     ON app_private.account_lifecycle TO si_onboard;
 GRANT SELECT (id, owner_id, status), INSERT (owner_id, name), UPDATE (lifecycle_version)
@@ -27,6 +26,20 @@ CREATE POLICY onboard_workspace_lock ON app_private.businesses FOR UPDATE TO si_
     USING (owner_id::text = nullif(current_setting('app.user_id', true), ''))
     WITH CHECK (owner_id::text = nullif(current_setting('app.user_id', true), ''));
 
+-- Supabase enables RLS on auth.users without policies, and its migration role cannot grant access
+-- to the auth schema. This lookup therefore stays owned by the migration role. It returns one
+-- boolean and only si_onboard may call it.
+CREATE FUNCTION ops_private.provider_account_ok(actor uuid) RETURNS boolean
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = actor
+        AND u.email_confirmed_at IS NOT NULL AND u.deleted_at IS NULL
+        AND u.is_anonymous IS FALSE
+        AND (u.banned_until IS NULL OR u.banned_until <= statement_timestamp()));
+$$;
+REVOKE ALL ON FUNCTION ops_private.provider_account_ok(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION ops_private.provider_account_ok(uuid) TO si_onboard;
+
 CREATE FUNCTION ops_private.onboard_workspace(p_name text) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $onboard$
@@ -45,11 +58,7 @@ BEGIN
        OR p_name ~ '[[:cntrl:]]' THEN
         RAISE EXCEPTION 'INVALID_WORKSPACE_NAME' USING ERRCODE = '22023';
     END IF;
-    IF NOT EXISTS (
-        SELECT 1 FROM auth.users u WHERE u.id = actor AND u.email_confirmed_at IS NOT NULL
-            AND u.deleted_at IS NULL AND u.is_anonymous IS FALSE
-            AND (u.banned_until IS NULL OR u.banned_until <= statement_timestamp())
-    ) THEN
+    IF NOT ops_private.provider_account_ok(actor) THEN
         RAISE EXCEPTION 'ACCOUNT_UNAVAILABLE' USING ERRCODE = '42501';
     END IF;
 
@@ -57,11 +66,7 @@ BEGIN
         ON CONFLICT (user_id) DO NOTHING;
     SELECT a.state INTO account_state FROM app_private.account_lifecycle a
         WHERE a.user_id = actor FOR UPDATE;
-    IF account_state IS DISTINCT FROM 'active' OR NOT EXISTS (
-        SELECT 1 FROM auth.users u WHERE u.id = actor AND u.email_confirmed_at IS NOT NULL
-            AND u.deleted_at IS NULL AND u.is_anonymous IS FALSE
-            AND (u.banned_until IS NULL OR u.banned_until <= statement_timestamp())
-    ) THEN
+    IF account_state IS DISTINCT FROM 'active' OR NOT ops_private.provider_account_ok(actor) THEN
         RAISE EXCEPTION 'ACCOUNT_UNAVAILABLE' USING ERRCODE = '42501';
     END IF;
 

@@ -3,10 +3,7 @@ BEGIN;
 CREATE FUNCTION ops_private.account_eligible(actor uuid) RETURNS boolean
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $$
-    SELECT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = actor
-        AND u.email_confirmed_at IS NOT NULL AND u.deleted_at IS NULL
-        AND u.is_anonymous IS FALSE
-        AND (u.banned_until IS NULL OR u.banned_until <= statement_timestamp()));
+    SELECT ops_private.provider_account_ok(actor);
 $$;
 
 CREATE FUNCTION ops_private.current_workspace() RETURNS uuid

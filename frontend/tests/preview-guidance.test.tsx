@@ -29,9 +29,9 @@ describe("public development preview guidance", () => {
     expect(screen.getByText("BDT · Asia/Dhaka")).toBeInTheDocument();
   });
 
-  it("warns that upload is unavailable and provides accessible bilingual guidance", () => {
+  it("explains where to import synthetic data and provides accessible bilingual guidance", () => {
     const { container } = render(<ImportGuidance />);
-    expect(screen.getByText(/Import is not enabled yet/)).toBeInTheDocument();
+    expect(screen.getByText(/sign in and open the dashboard/)).toBeInTheDocument();
     expect(container.querySelector('[lang="bn"]')).not.toBeNull();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Preview information" })).toBeInTheDocument();
