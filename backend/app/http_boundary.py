@@ -40,13 +40,24 @@ PROTOCOL_HEADERS = {
 }
 
 
+class ApiError(Exception):
+    """Expected domain failure. Every argument must be static or bounded row/field/code data."""
+
+    def __init__(self, status: int, code: str, message: str,
+                 details: tuple[dict[str, object], ...] = (),
+                 headers: dict[str, str] | None = None) -> None:
+        super().__init__(code)
+        self.status, self.code, self.message = status, code, message
+        self.details, self.headers = details, headers
+
+
 def error_response(
     request: Request, code: str, message: str, status: int,
-    headers: dict[str, str] | None = None,
+    headers: dict[str, str] | None = None, details: tuple[dict[str, object], ...] = (),
 ) -> JSONResponse:
     return JSONResponse(
         status_code=status,
-        content={'error': {'code': code, 'message': message, 'details': [],
+        content={'error': {'code': code, 'message': message, 'details': list(details),
                            'request_id': request.state.request_id}},
         headers=headers,
     )

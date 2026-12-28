@@ -1,0 +1,7 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Local development only. Everything not listed uses the CLI default, so new accounts
+  // can sign in without an email confirmation.
+  "project_id": "sales-insight",
+  "db": { "major_version": 17 }
+}

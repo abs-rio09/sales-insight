@@ -9,3 +9,6 @@ cryptography==51.0.1
 psycopg==3.3.10
 psycopg-binary==3.3.10
 psycopg-pool==3.3.4
+# SI-06 CSV upload: multipart decoding and strict cross-row checks (PRD F04, #21).
+python-multipart==0.0.37
+pandas==3.1.2

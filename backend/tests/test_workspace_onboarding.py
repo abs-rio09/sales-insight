@@ -15,7 +15,7 @@ def onboard_db(database: Database) -> Database:
         ADD COLUMN deleted_at timestamptz,
         ADD COLUMN is_anonymous boolean NOT NULL DEFAULT false;
         UPDATE auth.users SET email_confirmed_at=now();""")
-    database.sql((ROOT / "supabase/migrations/202612130001_workspace_onboarding.sql").read_text())
+    database.sql((ROOT / "supabase/migrations/202612130001_workspace_onboarding.sql").read_text(), user="migrator")
     return database
 
 
@@ -107,6 +107,7 @@ def test_browser_cannot_invoke_function(onboard_db: Database, role: str) -> None
 @pytest.mark.parametrize("statement", [
     "SET ROLE si_onboard",
     "SELECT id FROM auth.users",
+    "SELECT ops_private.provider_account_ok('00000000-0000-0000-0000-000000000001')",
     "UPDATE app_private.account_lifecycle SET state='active'",
     "INSERT INTO app_private.businesses (owner_id,name) VALUES ('00000000-0000-0000-0000-000000000001','x')",
 ])

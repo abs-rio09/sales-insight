@@ -68,8 +68,14 @@ def database() -> Iterator[Database]:
             # Provider objects are stubbed ONLY here. LOGIN permits testing each
             # real session_user, not superuser SET ROLE (which can re-escalate).
             db.sql("CREATE ROLE anon LOGIN; CREATE ROLE authenticated LOGIN; CREATE SCHEMA auth; "
-                   "CREATE TABLE auth.users (id uuid PRIMARY KEY);")
-            db.sql((ROOT / "supabase/migrations/202612120001_private_sales.sql").read_text())
+                   "CREATE TABLE auth.users (id uuid PRIMARY KEY); "
+                   # Like Supabase: the migration role is not a superuser, cannot grant auth
+                   # access onwards, and auth.users has RLS enabled without any policy.
+                   "ALTER TABLE auth.users ENABLE ROW LEVEL SECURITY; "
+                   "CREATE ROLE migrator LOGIN NOSUPERUSER CREATEROLE BYPASSRLS; "
+                   "GRANT CREATE ON DATABASE postgres TO migrator; "
+                   "GRANT USAGE ON SCHEMA auth TO migrator; GRANT ALL ON auth.users TO migrator;")
+            db.sql((ROOT / "supabase/migrations/202612120001_private_sales.sql").read_text(), user="migrator")
             for n in (1, 2):
                 db.sql(f"""
                     INSERT INTO auth.users VALUES ('{uid(n)}');
