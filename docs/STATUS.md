@@ -1,5 +1,12 @@
 # Project status — sales workflow (SI-06 to SI-12)
-Updated 2026-12-25 | Works locally end to end. Not deployed and not approved for real customer data.
+Updated 2026-12-29 | Works locally end to end. Not deployed and not approved for real customer data.
+
+**SI-22 / Beta release gate: blocked, not release-ready.** SI-19 (#34) remains
+open. There is no verified zero-cost deployment plan, hosted operations,
+backup/restore drill, deletion reconciliation, or production rollback evidence.
+See [SI-22 release evidence](SI-22-RELEASE-EVIDENCE.md) for feature traceability,
+local checks, scope changes, and the operational gates. The `/demo/mining` route
+uses synthetic data; no public deployment is authorized.
 
 | Work | Current status |
 |---|---|
@@ -7,7 +14,7 @@ Updated 2026-12-25 | Works locally end to end. Not deployed and not approved for
 | SI-08 analytics, SI-10 products, SI-11 estimate | API and dashboard implemented; results match the golden fixture. See [SI-08](SI-08-ANALYTICS.md) |
 | SI-09 dashboard | Bangla/English screens implemented; checked in Chromium with local Supabase Auth. See [SI-09](SI-09-DASHBOARD.md) |
 | SI-12 export | CSV and JSON implemented. See [SI-12](SI-12-EXPORT.md) |
-| Open before real use | Hosted Supabase check, scheduled expiry sweep, non-localhost configuration, `/ready` checks, account and workspace deletion (SI-18), backups, approved privacy and terms |
+| Open before real use | SI-19 release gates, hosted Supabase check, scheduled expiry sweep, non-localhost configuration, `/ready` checks, account and workspace deletion (SI-18), backups/restore with deletion reconciliation, approved privacy and terms, zero-cost feasibility |
 
 The older entries below are history and no longer describe the current state.
 
