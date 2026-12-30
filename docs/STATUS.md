@@ -1,5 +1,12 @@
 # Project status — sales workflow (SI-06 to SI-12)
-Updated 2026-12-25 | Works locally end to end. Not deployed and not approved for real customer data.
+Updated 2026-12-30 | Works locally end to end. Not deployed and not approved for real customer data.
+
+**SI-22 / Beta release gate: blocked, not release-ready.** SI-19 (#34) remains
+open. There is no verified zero-cost deployment plan, hosted operations,
+backup/restore drill, deletion reconciliation, or production rollback evidence.
+See [SI-22 release evidence](SI-22-RELEASE-EVIDENCE.md) for feature traceability,
+local checks, scope changes, and the operational gates. The `/demo/mining` route
+uses synthetic data; no public deployment is authorized.
 
 | Work | Current status |
 |---|---|
@@ -7,7 +14,7 @@ Updated 2026-12-25 | Works locally end to end. Not deployed and not approved for
 | SI-08 analytics, SI-10 products, SI-11 estimate | API and dashboard implemented; results match the golden fixture. See [SI-08](SI-08-ANALYTICS.md) |
 | SI-09 dashboard | Bangla/English screens implemented; checked in Chromium with local Supabase Auth. See [SI-09](SI-09-DASHBOARD.md) |
 | SI-12 export | CSV and JSON implemented. See [SI-12](SI-12-EXPORT.md) |
-| Open before real use | Hosted Supabase check, scheduled expiry sweep, non-localhost configuration, `/ready` checks, account and workspace deletion (SI-18), backups, approved privacy and terms |
+| Open before real use | SI-19 release gates, hosted Supabase check, scheduled expiry sweep, non-localhost configuration, `/ready` checks, account and workspace deletion (SI-18), backups/restore with deletion reconciliation, approved privacy and terms, zero-cost feasibility |
 
 The older entries below are history and no longer describe the current state.
 
@@ -25,7 +32,7 @@ This section supersedes the historical entries below. The latest frontend comman
 | B03-02 / A02 | **Passed locally.** Sandboxed npm ping succeeded. Generated and reviewed the frontend lockfile, updated PostCSS from 8.5.6 to 8.5.34, and audited zero known vulnerabilities. `npm ci`, lint, strict typecheck and the production build passed. npm reported an unsupported ESLint pin. [Frontend verification](FRONTEND-VERIFICATION.md) |
 | B03-03 / A05/A07/A08 | **Passed locally on the patched runtime.** 61 pytest tests passed with one `httpx` deprecation warning. `GET /health` returned 200, `GET /ready` returned the expected 503, and response security headers and request IDs were verified |
 | B03-R01 / A01 | **Backend dependency security passed locally.** Both hash locks generated, both vulnerability audits passed, development and runtime-only installations succeeded (22 and 14 packages), and all dependency compatibility checks passed |
-| B03-04 / A03 (SEC-07) | Pending. Hash-lock CI gate is in place. Workflow validation and execution, CI dependency and secret scanning, and repository settings verification remain open |
+| B03-04 / A03 (SEC-07) | Pending. Run 52615118527 failed at `npm audit --audit-level=low` because the lockfile used vulnerable `minimatch` 11.0.13 (GHSA-p9q2-3w37-w9wr). The lockfile now uses 11.0.31; local `npm ci`, audit, lint, typecheck, 39 tests and build passed. A fresh hosted run, CI secret scanning and repository settings verification remain open |
 | B03-05 / A10 | **Local integration passed.** Production HTTP and Chrome smoke covered all 16 routes, navigation at three widths, synthetic mining, health 200, readiness 503 and a simulated backend failure. README updated. Overall handoff acceptance still depends on B03-04 |
 | Other B03-R findings | A04/A06 mining validation, A09 regression coverage and A11/A12 maintainability and demo safeguards remain open |
 | B04 onward | Blocked until the remaining Batch 03 foundation gates pass |
