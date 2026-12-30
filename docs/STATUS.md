@@ -1,5 +1,5 @@
 # Project status — sales workflow (SI-06 to SI-12)
-Updated 2026-12-25 | Works locally end to end. Not deployed and not approved for real customer data.
+Updated 2026-12-30 | Works locally end to end. Not deployed and not approved for real customer data.
 
 | Work | Current status |
 |---|---|
@@ -7,6 +7,7 @@ Updated 2026-12-25 | Works locally end to end. Not deployed and not approved for
 | SI-08 analytics, SI-10 products, SI-11 estimate | API and dashboard implemented; results match the golden fixture. See [SI-08](SI-08-ANALYTICS.md) |
 | SI-09 dashboard | Bangla/English screens implemented; checked in Chromium with local Supabase Auth. See [SI-09](SI-09-DASHBOARD.md) |
 | SI-12 export | CSV and JSON implemented. See [SI-12](SI-12-EXPORT.md) |
+| Frontend CI audit | Fixed GHSA-p9q2-3w37-w9wr by updating the lockfile's `minimatch` to 11.0.31. Local `npm audit --audit-level=low`, `npm ci`, lint, typecheck, 39 tests and production build passed |
 | Open before real use | Hosted Supabase check, scheduled expiry sweep, non-localhost configuration, `/ready` checks, account and workspace deletion (SI-18), backups, approved privacy and terms |
 
 The older entries below are history and no longer describe the current state.
