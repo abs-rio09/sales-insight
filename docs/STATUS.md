@@ -14,6 +14,7 @@ uses synthetic data; no public deployment is authorized.
 | SI-08 analytics, SI-10 products, SI-11 estimate | API and dashboard implemented; results match the golden fixture. See [SI-08](SI-08-ANALYTICS.md) |
 | SI-09 dashboard | Bangla/English screens implemented; checked in Chromium with local Supabase Auth. See [SI-09](SI-09-DASHBOARD.md) |
 | SI-12 export | CSV and JSON implemented. See [SI-12](SI-12-EXPORT.md) |
+| Frontend CI audit | Fixed GHSA-p9q2-3w37-w9wr by updating the lockfile's `minimatch` to 11.0.31. Local `npm audit --audit-level=low`, `npm ci`, lint, typecheck, 39 tests and production build passed |
 | Open before real use | SI-19 release gates, hosted Supabase check, scheduled expiry sweep, non-localhost configuration, `/ready` checks, account and workspace deletion (SI-18), backups/restore with deletion reconciliation, approved privacy and terms, zero-cost feasibility |
 
 The older entries below are history and no longer describe the current state.
