@@ -10,6 +10,11 @@ hosted deployment, verified zero-cost operating plan, backup/restore drill,
 deletion reconciliation, production monitoring, or rollback drill. The owner
 has not authorized deployment. Do not use real customer data or live AI.
 
+Issue #37 is closed for this documentation task, but its checked acceptance
+item for measured reliability/performance, backup/restore, and deletion
+reconciliation is not supported by the evidence here. Those release gates
+remain unmet; issue closure does not establish that they passed.
+
 The synthetic `/demo/mining` page is an offline-capable application route backed
 by `frontend/lib/mining-demo.json`, which marks its dataset as synthetic. The
 site itself is not publicly deployed. Any future public demo must remain
@@ -56,6 +61,13 @@ Executed in this checkout on 2026-12-29:
 | `cd frontend && npm run typecheck` | Passed. |
 | `cd frontend && npm run build` | Passed; 18 static routes generated. Local build only. |
 | `cd frontend && npm audit --audit-level=low` | Passed; 0 vulnerabilities reported. |
+
+PR #71 also changes `frontend/package-lock.json` to remediate the vulnerable
+`minimatch` 11.0.13 dependency reported by CI, updating it to 11.0.31 and
+refreshing its transitive lockfile entries. This is a development-dependency
+lockfile change, not an application-code or migration change; the local
+`npm ci`, audit, lint, typecheck, test, and build results above are its
+verification scope.
 
 The merged [PR #67](https://github.com/abs-rio09/sales-insight/pull/67)
 records a local Chromium journey against Supabase Auth and PostgreSQL 17,
