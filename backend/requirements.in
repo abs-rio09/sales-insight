@@ -1,7 +1,7 @@
 # Candidate direct pins. Resolve and audit before use; do not install the retired lock.
 fastapi==0.165.2
 starlette==1.10.0
-uvicorn==0.56.0
+uvicorn==0.58.0
 pydantic==2.14.4
 # SI-05 auth + DB driver (requested on #20; audited before adding).
 PyJWT==2.15.1
