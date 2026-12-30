@@ -1,10 +1,6 @@
 # Project status — sales workflow (SI-06 to SI-12)
 Updated 2026-12-30 | Works locally end to end. Not deployed and not approved for real customer data.
 
-### 2026-12-30 — PR #68 frontend CI dependency audit
-
-The `status` job failed because the frontend job's `npm audit --audit-level=low` found vulnerable `minimatch@11.0.13` (GHSA-p9q2-3w37-w9wr); the backend jobs passed. The frontend lockfile now resolves `minimatch@11.0.31`. On Node 24.22.1 / npm 11.19.1, `npm ci`, `npm audit --audit-level=low`, lint, typecheck, all 39 tests and the production build passed locally. The GitHub Actions workflow has not yet rerun against this fix.
-
 | Work | Current status |
 |---|---|
 | SI-06 upload, SI-07 lifecycle | Implemented and tested on disposable PostgreSQL. See [SI-06](SI-06-SALES-IMPORT.md), [SI-07](SI-07-IMPORT-LIFECYCLE.md) |
