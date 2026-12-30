@@ -17,6 +17,10 @@ uses synthetic data; no public deployment is authorized.
 | Frontend CI audit | Fixed GHSA-p9q2-3w37-w9wr by updating the lockfile's `minimatch` to 11.0.31. Local `npm audit --audit-level=low`, `npm ci`, lint, typecheck, 39 tests and production build passed |
 | Open before real use | SI-19 release gates, hosted Supabase check, scheduled expiry sweep, non-localhost configuration, `/ready` checks, account and workspace deletion (SI-18), backups/restore with deletion reconciliation, approved privacy and terms, zero-cost feasibility |
 
+## CI dependency audit follow-up — 2026-12-30
+
+Backend CI run `52786368603`, frontend job `163388364029`, failed at `npm audit --audit-level=low`. The audit identified transitive `minimatch` 11.0.13, affected by GHSA-p9q2-3w37-w9wr (`>=11.0.0 <11.0.25`). Updated `frontend/package-lock.json` to resolve `minimatch` 11.0.31 and its compatible transitive dependencies. Local verification passed: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `npm run lint`, `npm run typecheck`, `npm test` (39 tests), and `NEXT_TELEMETRY_DISABLED=1 npm run build`. npm continues to warn about the existing ESLint 10 peer range mismatch. A diagnostic retry also failed at the audit step on the original PR head; the merged head has not been evaluated.
+
 The older entries below are history and no longer describe the current state.
 
 ---
