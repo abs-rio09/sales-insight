@@ -13,6 +13,10 @@ The `status` job failed because the frontend job's `npm audit --audit-level=low`
 | SI-12 export | CSV and JSON implemented. See [SI-12](SI-12-EXPORT.md) |
 | Open before real use | Hosted Supabase check, scheduled expiry sweep, non-localhost configuration, `/ready` checks, account and workspace deletion (SI-18), backups, approved privacy and terms |
 
+## CI dependency audit follow-up — 2026-12-30
+
+Backend CI run `52786368603`, frontend job `163388364029`, failed at `npm audit --audit-level=low`. The audit identified transitive `minimatch` 11.0.13, affected by GHSA-p9q2-3w37-w9wr (`>=11.0.0 <11.0.25`). Updated `frontend/package-lock.json` to resolve `minimatch` 11.0.31 and its compatible transitive dependencies. Local verification passed: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `npm run lint`, `npm run typecheck`, `npm test` (39 tests), and `NEXT_TELEMETRY_DISABLED=1 npm run build`. npm continues to warn about the existing ESLint 10 peer range mismatch. The GitHub job has not been rerun.
+
 The older entries below are history and no longer describe the current state.
 
 ---
