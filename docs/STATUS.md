@@ -1,5 +1,7 @@
 # Project status — sales workflow (SI-06 to SI-12)
-Updated 2026-12-25 | Works locally end to end. Not deployed and not approved for real customer data.
+Updated 2026-12-30 | Works locally end to end. Not deployed and not approved for real customer data.
+
+**CI follow-up (2026-12-30):** The frontend job failed because `npm audit --audit-level=low` found vulnerable `minimatch@11.0.13` (GHSA-p9q2-3w37-w9wr). The lockfile now resolves `minimatch@11.0.31`; local Node 24.22.1 / npm 11.19.1 verification passed: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), lint, typecheck, 39 tests and production build. The GitHub job has not been rerun on this change.
 
 | Work | Current status |
 |---|---|
